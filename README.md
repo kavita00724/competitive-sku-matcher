@@ -3,6 +3,8 @@
 Compare competitor listings with your own catalog to see which prices are comparable
 and what matching them would do to gross margin.
 
+[Open the live Streamlit demo](https://competitive-sku-matcher.streamlit.app/)
+
 ## Try the sample
 
 The app opens on **Market overview**. Both sample views use hand-labeled product
