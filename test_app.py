@@ -12,6 +12,7 @@ from streamlit.testing.v1 import AppTest
 from demo import example_attributes
 from extraction import ExtractionError, Usage, extract
 from matcher import CatalogError, Product, analyze, export_csv, read_catalog
+from retail_demo import AMAZON_CATALOG, ZALANDO_CATALOG, retail_attributes
 
 ROOT = Path(__file__).resolve().parent
 
@@ -25,8 +26,8 @@ def test_sample_prices_and_match_outcomes():
     }
     dove = rows["SKU-101"]
     assert dove["Status"] == "Comparable pack"
-    assert dove["Own per 100"] == Decimal("1.00")
-    assert dove["Competitor per 100"] == Decimal("0.80")
+    assert dove["Own per basis"] == Decimal("1.00")
+    assert dove["Competitor per basis"] == Decimal("0.80")
     assert dove["Competitor gap %"] == Decimal(-20)
     assert dove["Margin at parity %"] == Decimal("19.23")
     assert dove["Margin risk"] == "Below target"
@@ -80,7 +81,7 @@ def test_extraction_deduplicates_titles_and_tracks_cost():
     client = Mock()
     client.responses.create.return_value = fake_response(
         '{"items":[{"id":0,"product":{"brand":"Acme","family":"Tea","variant":null,'
-        '"pack_count":1,"size_per_pack":50,"unit":"g"}}]}',
+        '"pack_count":1,"size_per_pack":50,"unit":"g","waist_inches":null,"inseam_inches":null}}]}',
     )
     results, usage = extract(client, "gpt-6-luna", ["Acme Tea 50 g", "Acme Tea 50 g"])
     assert results["Acme Tea 50 g"].variant is None
@@ -108,12 +109,15 @@ def test_rejects_zero_pack_size():
             pack_count=1,
             size_per_pack=0,
             unit="g",
+            waist_inches=None,
+            inseam_inches=None,
         )
 
 
 def test_streamlit_sample_and_margin_controls():
     app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=20).run()
     assert not app.exception
+    app.selectbox[0].set_value("Margin walkthrough").run()
     app.button[0].click().run()
     assert not app.exception
     assert [metric.value for metric in app.metric] == ["3", "1", "1"]
@@ -122,3 +126,38 @@ def test_streamlit_sample_and_margin_controls():
     assert app.metric[1].value == "0"
     app.multiselect[0].set_value(["Exact match"]).run()
     assert list(app.dataframe[0].value["Own SKU"]) == ["SKU-102"]
+
+
+def test_retail_demo_has_100_public_listings_with_priced_jeans_and_perfume():
+    labels = retail_attributes()
+    zalando = read_catalog(ZALANDO_CATALOG.read_bytes(), own=True)
+    amazon = read_catalog(AMAZON_CATALOG.read_bytes(), own=False)
+    assert len(zalando) == len(amazon) == 50
+    for path in (ZALANDO_CATALOG, AMAZON_CATALOG):
+        with path.open(encoding="utf-8", newline="") as data:
+            rows = list(csv.DictReader(data))
+        assert {row["category"] for row in rows} == {"Perfume", "Jeans"}
+        assert all(
+            row["source_url"].startswith("https://") and row["observed_on"]
+            for row in rows
+        )
+    results = analyze(zalando, amazon, labels, Decimal(25))
+    assert len({row["Own SKU"] for row in results}) == 50
+    priced = [row for row in results if "Basis" in row]
+    assert {row["Basis"] for row in priced} == {"100 ml", "1 pair"}
+    assert all(row["Margin risk"] == "Cost missing" for row in priced)
+    jeans = [row for row in priced if row["Basis"] == "1 pair"]
+    assert len(jeans) == 3
+    for row in jeans:
+        left, right = labels[row["Own listing"]], labels[row["Competitor listing"]]
+        assert left.waist_inches == right.waist_inches
+        assert left.inseam_inches == right.inseam_inches
+        assert row["Status"] == "Exact match"
+
+
+def test_streamlit_public_demo_runs_without_key():
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=20).run()
+    assert "Amazon & Zalando" in app.selectbox[0].value
+    app.button[0].click().run()
+    assert not app.exception
+    assert len(app.dataframe[0].value) >= 50

@@ -31,18 +31,25 @@ class Product(BaseModel):
     pack_count: int | None
     size_per_pack: float | None
     unit: str | None
+    waist_inches: int | None
+    inseam_inches: int | None
 
     @model_validator(mode="after")
     def check_measurement(self) -> Product:
-        if self.unit not in {None, "ml", "l", "g", "kg"}:
+        if self.unit not in {None, "ml", "l", "g", "kg", "pair"}:
             raise ValueError("Unsupported measurement unit")
         if self.pack_count is not None and not 1 <= self.pack_count <= 10_000:
             raise ValueError("Invalid pack count")
         if self.size_per_pack is not None and not 0 < self.size_per_pack <= 1_000_000:
             raise ValueError("Invalid pack size")
+        for dimension in (self.waist_inches, self.inseam_inches):
+            if dimension is not None and not 1 <= dimension <= 100:
+                raise ValueError("Invalid jeans measurement")
         return self
 
     def measure(self) -> tuple[str, Decimal, int] | None:
+        if self.unit == "pair" and self.pack_count == 1:
+            return "pair", Decimal(1), 1
         if self.unit is None or self.size_per_pack is None or self.pack_count is None:
             return None
         base_unit = {"l": "ml", "kg": "g"}.get(self.unit, self.unit)
@@ -157,6 +164,21 @@ def classify(left: Product, right: Product) -> tuple[Status, str]:
         return Status.NONE, "No shared brand or product family."
     if any(not a or not b for a, b in identities):
         return Status.REVIEW, "Brand, product family, or variant is missing."
+    if "pair" in {left.unit, right.unit}:
+        if left.unit != right.unit:
+            return Status.REVIEW, "Item type is unconfirmed or differs."
+        left_size = (left.waist_inches, left.inseam_inches)
+        right_size = (right.waist_inches, right.inseam_inches)
+        if any(
+            a is not None and b is not None and a != b
+            for a, b in zip(left_size, right_size)
+        ):
+            return Status.NONE, "Waist or inseam differs."
+        if None in left_size or None in right_size:
+            return Status.REVIEW, "Waist or inseam is missing."
+        if left.pack_count != 1 or right.pack_count != 1:
+            return Status.REVIEW, "Single-pair quantity is unconfirmed."
+        return Status.EXACT, "Same jeans style, wash, waist, and inseam."
     left_measure, right_measure = left.measure(), right.measure()
     if left_measure is None or right_measure is None:
         return Status.REVIEW, "Pack count, size, or unit is missing."
@@ -181,8 +203,9 @@ def pricing(
     assert own_measure and rival_measure and own_measure[0] == rival_measure[0]
     own_size = own_measure[1] * own_measure[2]
     rival_size = rival_measure[1] * rival_measure[2]
-    own_normalized = own.price * 100 / own_size
-    rival_normalized = rival.price * 100 / rival_size
+    scale = 1 if own_measure[0] == "pair" else 100
+    own_normalized = own.price * scale / own_size
+    rival_normalized = rival.price * scale / rival_size
     parity = rival.price * own_size / rival_size
     current_margin = (
         (own.price - own.cost) / own.price * 100 if own.cost is not None else None
@@ -197,9 +220,9 @@ def pricing(
     else:
         risk = "At or above target"
     return {
-        "Basis": f"100 {own_measure[0]}",
-        "Own per 100": round(own_normalized, 4),
-        "Competitor per 100": round(rival_normalized, 4),
+        "Basis": f"{scale} {own_measure[0]}",
+        "Own per basis": round(own_normalized, 4),
+        "Competitor per basis": round(rival_normalized, 4),
         "Competitor gap %": round((rival_normalized / own_normalized - 1) * 100, 2),
         "Own price at parity": round(parity, 4),
         "Current margin %": round(current_margin, 2)

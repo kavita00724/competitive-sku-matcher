@@ -10,6 +10,7 @@ from openai import OpenAI
 from demo import example_attributes
 from extraction import RATES, ExtractionError, Usage, extract
 from matcher import CatalogError, Status, analyze, export_csv, read_catalog
+from retail_demo import AMAZON_CATALOG, ZALANDO_CATALOG, retail_attributes
 
 ROOT = Path(__file__).resolve().parent
 OWN_SAMPLE = ROOT / "own_catalog.csv"
@@ -57,8 +58,8 @@ def results_view(rows: list[dict]) -> None:
     number_columns = [
         "Own price",
         "Competitor price",
-        "Own per 100",
-        "Competitor per 100",
+        "Own per basis",
+        "Competitor per basis",
         "Competitor gap %",
         "Own price at parity",
         "Current margin %",
@@ -78,8 +79,8 @@ def results_view(rows: list[dict]) -> None:
         "Competitor price",
         "Currency",
         "Basis",
-        "Own per 100",
-        "Competitor per 100",
+        "Own per basis",
+        "Competitor per basis",
         "Own price at parity",
         "Current margin %",
         "Reason",
@@ -130,18 +131,47 @@ def main() -> None:
             )
 
     if mode == "Sample catalogs":
-        if "sample" not in st.session_state:
-            st.session_state.sample = False
-        st.write(
-            "Explore five retailer SKUs with synthetic prices and hand-labeled product attributes."
+        dataset = st.selectbox(
+            "Sample dataset", ("Amazon & Zalando · 100 listings", "Margin walkthrough")
         )
+        public = dataset.startswith("Amazon")
+        if public:
+            st.write(
+                "Compare 50 Zalando and 50 Amazon Germany listings across women’s perfume and jeans."
+            )
+            st.caption(
+                "Prices observed on 31 December 2026. Costs are unavailable for these public listings."
+            )
+            with st.expander("Sample CSVs and sources"):
+                st.download_button(
+                    "Zalando listings",
+                    ZALANDO_CATALOG.read_bytes(),
+                    ZALANDO_CATALOG.name,
+                    "text/csv",
+                    on_click="ignore",
+                )
+                st.download_button(
+                    "Amazon listings",
+                    AMAZON_CATALOG.read_bytes(),
+                    AMAZON_CATALOG.name,
+                    "text/csv",
+                    on_click="ignore",
+                )
+        else:
+            st.write(
+                "Explore five retailer SKUs with synthetic prices and hand-labeled product attributes."
+            )
         if st.button("Load sample data", type="primary"):
-            st.session_state.sample = True
-        if not st.session_state.sample:
+            st.session_state.sample = dataset
+        if st.session_state.get("sample") != dataset:
             return
-        own = read_catalog(OWN_SAMPLE.read_bytes(), own=True)
-        rivals = read_catalog(RIVAL_SAMPLE.read_bytes(), own=False)
-        results_view(analyze(own, rivals, example_attributes(), target))
+        own_sample, rival_sample = (
+            (ZALANDO_CATALOG, AMAZON_CATALOG) if public else (OWN_SAMPLE, RIVAL_SAMPLE)
+        )
+        own = read_catalog(own_sample.read_bytes(), own=True)
+        rivals = read_catalog(rival_sample.read_bytes(), own=False)
+        labels = retail_attributes() if public else example_attributes()
+        results_view(analyze(own, rivals, labels, target))
         return
 
     st.caption(

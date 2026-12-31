@@ -74,6 +74,8 @@ def example_attributes() -> dict[str, Product]:
             pack_count=count,
             size_per_pack=size,
             unit=unit,
+            waist_inches=None,
+            inseam_inches=None,
         )
         for title, (brand, family, variant, count, size, unit) in SAMPLE_LABELS.items()
     }

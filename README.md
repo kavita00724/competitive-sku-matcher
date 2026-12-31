@@ -5,8 +5,19 @@ and what matching them would do to gross margin.
 
 ## Try the sample
 
-Choose **Sample catalogs** and click **Load sample data**. The app uses synthetic prices and
-hand-labeled attributes. You do not need an API key.
+Choose **Sample catalogs**, select a dataset, and click **Load sample data**. Both
+datasets have hand-labeled attributes and run without an API key.
+
+- **Amazon & Zalando · 100 listings** compares 50 public listings from each German storefront
+  across women's perfumes and jeans. Prices were observed on 31 December 2026 and may change.
+  A size variant counts as one listing. Source URLs and observation notes are included in
+  [the Zalando CSV](zalando_women.csv) and [the Amazon CSV](amazon_women.csv).
+- The public dataset uses Zalando as the retailer side and Amazon as the comparison side.
+  It uses listed prices, excluding delivery, and leaves margin blank because product costs
+  are unavailable. Amazon search-card rows can lack waist, inseam, or pack size. The app
+  only prices matches that have the required attributes. Source URLs can point to a product
+  page, an offer selector, or the search results where the price was observed.
+- **Margin walkthrough** uses synthetic prices and costs to show the effect of price matching.
 
 The sample compares a 650 ml bottle sold for €6.50 with a competitor's two-pack of 325 ml
 bottles sold for €5.20. That is €1.00 versus €0.80 per 100 ml. At a pack cost of €4.20,
@@ -49,22 +60,24 @@ tokens and OpenAI's published standard short-context rates. Billing may differ.
 
 OpenAI Structured Outputs extract brand, product family, variant, pack count, and size.
 Pydantic validates the response. Python normalizes liters and kilograms to milliliters and
-grams and applies these rules.
+grams. For jeans, it requires the same style, wash, waist, and inseam, and compares
+the price per pair.
 
 | Result | Rule |
 | --- | --- |
-| Exact match | Brand, family, variant, count, and size per container agree. |
+| Exact match | Pack configuration agrees, or jeans style, wash, waist, and inseam agree. |
 | Comparable pack | Product identity agrees, and the pack differs on a shared measurement basis. |
 | Manual review | A candidate shares a brand or family, with insufficient or incompatible details to price it. |
 | No match | No competitor candidate meets the comparison or review rules. |
 
 These are title-based candidates. Review matches before repricing, especially when titles leave
-out product details. Different wording can cause missed matches. The app supports weight
-and volume and compares all candidate listings supplied in the two files.
+out product details. Different wording can cause missed matches. The app supports weight, volume, and single pairs of jeans. It compares all candidate
+listings supplied in the two files.
 
 ## Pricing formulas
 
 - **Price per 100** = shelf price × 100 ÷ total pack size in ml or g.
+- **Price per pair** = shelf price for one pair of jeans.
 - **Competitor gap** = (competitor normalized price ÷ own normalized price − 1) × 100.
 - **Own price at parity** = competitor price × own pack size ÷ competitor pack size.
 - **Gross margin at parity** = (own price at parity − own pack cost) ÷ own price at parity × 100.
