@@ -1,7 +1,6 @@
 """Competitive SKU Matcher Streamlit entry point."""
 
 from decimal import Decimal
-from pathlib import Path
 
 import pandas as pd
 import streamlit as st
@@ -13,14 +12,13 @@ from extraction import RATES, ExtractionError, Usage, extract
 from matcher import CatalogError, Status, analyze, export_csv, read_catalog
 from retail_demo import (
     AMAZON_CATALOG,
+    OWN_SAMPLE,
+    RIVAL_SAMPLE,
     ZALANDO_CATALOG,
     retail_attributes,
     retail_records,
 )
 
-ROOT = Path(__file__).resolve().parent
-OWN_SAMPLE = ROOT / "own_catalog.csv"
-RIVAL_SAMPLE = ROOT / "competitor_catalog.csv"
 PACK_VERDICTS = {Status.EXACT.value, Status.COMPARABLE.value}
 
 
@@ -182,8 +180,63 @@ def show_public_sample() -> None:
         )
 
 
+def show_help() -> None:
+    st.subheader("About & how to use")
+    st.markdown(
+        """
+### What this tool does
+
+Competitive SKU Matcher compares products across two retailers. It matches equivalent
+listings, compares shelf prices on a common basis, and estimates gross margin at the
+competitor’s price when you supply your cost.
+
+- Perfume prices are compared per 100 ml. The app can compare different bottle sizes
+  of the same fragrance and concentration.
+- Jeans prices are compared per pair when style, wash, waist, and inseam agree.
+- A negative price gap means the competitor is cheaper. Review ambiguous matches
+  before making a pricing decision.
+
+### Inputs
+
+- **Built-in samples.** The market overview uses public retailer listings. The margin
+  walkthrough uses sample prices and costs. Both open without an API key.
+- **Your catalogs.** Upload one CSV for your products and one for your competitor.
+  Each file needs `sku`, `title`, `price`, and `currency`. Add `cost` to your catalog
+  for margin analysis. Use the same currency and tax basis in both files.
+- **Live extraction.** Choose an OpenAI model and enter your API key in the sidebar.
+  Only listing titles are sent to OpenAI.
+
+### Outputs
+
+- **Match results.** Each result shows whether the listings are an exact match,
+  comparable packs, need manual review, or have no match.
+- **Price comparison.** See both shelf prices, the normalized prices, the percentage
+  gap, and the shelf price needed to match the competitor on the same quantity basis.
+- **Margin and export.** If you supply cost, see the gross margin at the matching price
+  and any risk flags. Download the filtered results as a CSV. Live runs also show token
+  usage and estimated API cost.
+
+### How to use it
+
+1. **Market overview.** Explore 100 Amazon and Zalando listings without an API key.
+   Filter by category or match status, check the sources for the featured comparison,
+   and download the filtered results. These are snapshot prices.
+2. **Margin walkthrough.** Move the target margin slider and check **Margin risk**
+   to see which SKUs fall below target at the competitor’s price. The walkthrough
+   uses synthetic costs. Public listings have no cost data.
+3. **Upload catalogs.** Add both CSVs, choose a model, enter your API key, and click
+   **Analyze listings**. Search and filter the results before exporting.
+"""
+    )
+
+
 def main() -> None:
     st.set_page_config(page_title="Competitive SKU Matcher", layout="wide")
+    if st.query_params.get("page") == "help":
+        header(public=False, help_page=True)
+        show_help()
+        return
+
     modes = ("Market overview", "Margin walkthrough", "Upload catalogs")
     mode = st.session_state.get("view") or modes[0]
     header(public=mode == modes[0])

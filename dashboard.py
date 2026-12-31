@@ -25,8 +25,19 @@ DASHBOARD_CSS = """
         font-size: clamp(1.65rem, 3.2vw, 2.45rem); letter-spacing: -.045em;
     }
     .sku-header p {margin: .45rem 0 0; color: #d6e4e9; font-size: .94rem;}
+    .sku-header .sku-actions {
+        display: flex; flex-wrap: wrap; gap: .65rem 1.3rem;
+        align-items: center;
+    }
     .sku-header .sku-region {
-        font-size: .82rem; color: #d6e4e9; white-space: nowrap; text-align: right;
+        font-size: .82rem; color: #d6e4e9; white-space: nowrap;
+    }
+    .sku-header .sku-help-link {
+        display: inline-block; padding: .5rem .75rem; border: 1px solid #8ca5b0;
+        border-radius: .5rem; color: #fff; text-decoration: none; font-size: .88rem;
+    }
+    .sku-header .sku-help-link:hover, .sku-header .sku-help-link:focus-visible {
+        color: #fff; background: #294956;
     }
     .st-key-summary [data-testid="stMetric"] {min-height: 6.8rem;}
     .st-key-view button[aria-pressed="true"] {
@@ -38,13 +49,12 @@ DASHBOARD_CSS = """
     @media (max-width: 640px) {
         .block-container {padding: 2.7rem 1rem 2rem;}
         .sku-header {padding: 1.3rem;}
-        .sku-header .sku-region {text-align: left;}
     }
 </style>
 """
 
 
-def header(public: bool) -> None:
+def header(public: bool, *, help_page: bool = False) -> None:
     subtitle = (
         "Amazon and Zalando · Women’s perfume and jeans"
         if public
@@ -55,10 +65,13 @@ def header(public: bool) -> None:
         if public
         else ""
     )
+    destination = "?page=overview" if help_page else "?page=help"
+    label = "Back to dashboard" if help_page else "About &amp; how to use"
     st.html(DASHBOARD_CSS)
     st.html(
         f'<div class="sku-header"><div><h1>Competitive SKU Matcher</h1>'
-        f"<p>{subtitle}</p></div>{snapshot}</div>"
+        f'<p>{subtitle}</p></div><div class="sku-actions">{snapshot}'
+        f'<a class="sku-help-link" href="{destination}">{label}</a></div></div>'
     )
 
 

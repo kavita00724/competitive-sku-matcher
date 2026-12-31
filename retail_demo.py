@@ -5,9 +5,11 @@ from pathlib import Path
 
 from matcher import Product
 
-ROOT = Path(__file__).resolve().parent
-ZALANDO_CATALOG = ROOT / "zalando_women.csv"
-AMAZON_CATALOG = ROOT / "amazon_women.csv"
+DATA_DIR = Path(__file__).resolve().parent / "data"
+ZALANDO_CATALOG = DATA_DIR / "zalando_women.csv"
+AMAZON_CATALOG = DATA_DIR / "amazon_women.csv"
+OWN_SAMPLE = DATA_DIR / "own_catalog.csv"
+RIVAL_SAMPLE = DATA_DIR / "competitor_catalog.csv"
 
 
 def retail_records() -> dict[str, dict[str, str]]:
