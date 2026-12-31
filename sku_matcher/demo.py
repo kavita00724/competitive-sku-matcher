@@ -1,6 +1,6 @@
 """Hand-labeled attributes for the synthetic sample catalogs."""
 
-from matcher import Product
+from .matcher import Product
 
 SAMPLE_LABELS = {
     "Dove Intense Repair Shampoo 650 ml": (

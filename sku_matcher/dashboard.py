@@ -6,7 +6,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from matcher import Status
+from .matcher import Status
 
 FEATURED_PAIR = ("ZA-002", "AZ-002")
 COLORS = ("#176e77", "#a45937")

@@ -9,7 +9,7 @@ from decimal import Decimal
 from openai import APIConnectionError, APIStatusError, OpenAI, OpenAIError
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from matcher import Product
+from .matcher import Product
 
 # Standard short-context USD rates per million tokens: input, cached input, output.
 # https://developers.openai.com/api/docs/pricing

@@ -3,9 +3,9 @@
 import csv
 from pathlib import Path
 
-from matcher import Product
+from .matcher import Product
 
-DATA_DIR = Path(__file__).resolve().parent / "data"
+DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 ZALANDO_CATALOG = DATA_DIR / "zalando_women.csv"
 AMAZON_CATALOG = DATA_DIR / "amazon_women.csv"
 OWN_SAMPLE = DATA_DIR / "own_catalog.csv"

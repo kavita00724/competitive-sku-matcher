@@ -89,6 +89,15 @@ Python uses decimal arithmetic and rounds for display and export. The risk flag 
 the unrounded gross margin. A pack cost above the parity price is flagged as below cost
 before the app checks the target margin. Gross margin here covers only the supplied cost.
 
+## Repository layout
+
+| Path | Purpose |
+| --- | --- |
+| `app.py` | Streamlit entry point |
+| `sku_matcher/` | Dashboard, sample loaders, OpenAI integration, and matching and pricing rules |
+| `data/` | Public listing snapshots and sample CSVs |
+| `tests/` | Matching, pricing, extraction, and Streamlit regression tests |
+
 ## Tests
 
 ```sh
