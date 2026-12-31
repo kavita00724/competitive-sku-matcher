@@ -175,6 +175,9 @@ def test_streamlit_public_demo_runs_without_key():
     ]
     assert not app.slider
     assert "39.37%" in app.info[0].value
+    assert any('href="#contact"' in item.proto.body for item in app.get("html"))
+    assert app.subheader[-1].value == "Contact"
+    assert "mailto:kavita00724@gmail.com" in app.markdown[-1].value
     assert len(app.dataframe[0].value) >= 50
     app.selectbox[0].set_value("Jeans").run()
     app.text_input[0].set_value("deep breath").run()

@@ -67,11 +67,12 @@ def header(public: bool, *, help_page: bool = False) -> None:
     )
     destination = "?page=overview" if help_page else "?page=help"
     label = "Back to dashboard" if help_page else "About &amp; how to use"
+    contact = '<a class="sku-help-link" href="#contact">Contact</a>' if public else ""
     st.html(DASHBOARD_CSS)
     st.html(
         f'<div class="sku-header"><div><h1>Competitive SKU Matcher</h1>'
         f'<p>{subtitle}</p></div><div class="sku-actions">{snapshot}'
-        f'<a class="sku-help-link" href="{destination}">{label}</a></div></div>'
+        f'<a class="sku-help-link" href="{destination}">{label}</a>{contact}</div></div>'
     )
 
 

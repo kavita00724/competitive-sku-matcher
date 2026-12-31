@@ -178,6 +178,17 @@ def show_public_sample() -> None:
             "text/csv",
             on_click="ignore",
         )
+    with st.container(border=True):
+        st.subheader("Contact", anchor="contact")
+        st.markdown(
+            """
+Developed by **Kavita Kumari**
+
+[kavita00724@gmail.com](mailto:kavita00724@gmail.com) ·
+[LinkedIn](https://www.linkedin.com/in/kavita-kumari-691b90167/) ·
+[GitHub](https://github.com/kavita00724)
+"""
+        )
 
 
 def show_help() -> None:
