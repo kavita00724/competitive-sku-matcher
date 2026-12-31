@@ -197,15 +197,20 @@ def show_help() -> None:
         """
 ### What this tool does
 
-Competitive SKU Matcher compares products across two retailers. It matches equivalent
-listings, compares shelf prices on a common basis, and estimates gross margin at the
-competitor’s price when you supply your cost.
+Competitive SKU Matcher compares your product catalog with a competitor’s catalog.
+It shows which listings refer to the same product, where prices differ, and what
+matching the competitor’s price would do to your gross margin.
 
-- Perfume prices are compared per 100 ml. The app can compare different bottle sizes
-  of the same fragrance and concentration.
-- Jeans prices are compared per pair when style, wash, waist, and inseam agree.
-- A negative price gap means the competitor is cheaper. Review ambiguous matches
-  before making a pricing decision.
+### What you can compare
+
+- **Packaged products sold by weight or volume.** Compare products such as shampoo,
+  drinks, and packaged foods per 100 ml or 100 g. When the product and variant agree,
+  the app can compare different pack sizes and multipacks using their total quantity.
+- **Single pairs of jeans.** Compare prices per pair when the style, wash, waist,
+  and inseam match.
+
+The built-in market overview uses Amazon and Zalando listings for perfume and jeans.
+Those are examples. Upload your own catalogs to compare other supported products.
 
 ### Inputs
 
@@ -215,17 +220,22 @@ competitor’s price when you supply your cost.
   Each file needs `sku`, `title`, `price`, and `currency`. Add `cost` to your catalog
   for margin analysis. Use the same currency and tax basis in both files.
 - **Live extraction.** Choose an OpenAI model and enter your API key in the sidebar.
-  Only listing titles are sent to OpenAI.
+  The model reads listing titles to extract details such as brand, variant, size, and
+  pack count. Python applies the matching rules and calculates prices and margins.
 
 ### Outputs
 
 - **Match results.** Each result shows whether the listings are an exact match,
-  comparable packs, need manual review, or have no match.
+  comparable packs, need manual review, or have no match. Check listings marked for
+  review before relying on them for a pricing decision.
 - **Price comparison.** See both shelf prices, the normalized prices, the percentage
   gap, and the shelf price needed to match the competitor on the same quantity basis.
-- **Margin and export.** If you supply cost, see the gross margin at the matching price
-  and any risk flags. Download the filtered results as a CSV. Live runs also show token
-  usage and estimated API cost.
+  A negative gap means the competitor is cheaper on that basis.
+- **Margin analysis.** If you supply cost, compare your current gross margin with the
+  margin at the matching price. The app flags prices below cost or below your target
+  margin.
+- **Export and API usage.** Download the filtered results as a CSV. Live runs also
+  show token usage and estimated API cost.
 
 ### How to use it
 
