@@ -12,7 +12,12 @@ from streamlit.testing.v1 import AppTest
 from demo import example_attributes
 from extraction import ExtractionError, Usage, extract
 from matcher import CatalogError, Product, analyze, export_csv, read_catalog
-from retail_demo import AMAZON_CATALOG, ZALANDO_CATALOG, retail_attributes
+from retail_demo import (
+    AMAZON_CATALOG,
+    ZALANDO_CATALOG,
+    retail_attributes,
+    retail_records,
+)
 
 ROOT = Path(__file__).resolve().parent
 
@@ -117,8 +122,7 @@ def test_rejects_zero_pack_size():
 def test_streamlit_sample_and_margin_controls():
     app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=20).run()
     assert not app.exception
-    app.selectbox[0].set_value("Margin walkthrough").run()
-    app.button[0].click().run()
+    app.get("button_group")[0].set_value("Margin walkthrough").run()
     assert not app.exception
     assert [metric.value for metric in app.metric] == ["3", "1", "1"]
     assert len(app.dataframe[0].value) == 5
@@ -129,7 +133,7 @@ def test_streamlit_sample_and_margin_controls():
 
 
 def test_retail_demo_has_100_public_listings_with_priced_jeans_and_perfume():
-    labels = retail_attributes()
+    labels = retail_attributes(retail_records())
     zalando = read_catalog(ZALANDO_CATALOG.read_bytes(), own=True)
     amazon = read_catalog(AMAZON_CATALOG.read_bytes(), own=False)
     assert len(zalando) == len(amazon) == 50
@@ -157,7 +161,23 @@ def test_retail_demo_has_100_public_listings_with_priced_jeans_and_perfume():
 
 def test_streamlit_public_demo_runs_without_key():
     app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=20).run()
-    assert "Amazon & Zalando" in app.selectbox[0].value
-    app.button[0].click().run()
+    assert app.get("button_group")[0].value == "Market overview"
     assert not app.exception
+    assert [metric.value for metric in app.metric] == [
+        "100",
+        "14%",
+        "19",
+        "Unavailable",
+        "€98.95",
+        "€59.99",
+    ]
+    assert not app.slider
+    assert "39.37%" in app.info[0].value
     assert len(app.dataframe[0].value) >= 50
+    app.selectbox[0].set_value("Jeans").run()
+    app.text_input[0].set_value("deep breath").run()
+    assert not app.exception
+    assert app.dataframe[0].value["Own listing"].str.contains("Deep Breath").all()
+    app.get("button_group")[0].set_value("Upload catalogs").run()
+    assert not app.exception
+    assert len(app.get("file_uploader")) == 2

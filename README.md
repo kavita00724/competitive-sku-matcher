@@ -5,16 +5,17 @@ and what matching them would do to gross margin.
 
 ## Try the sample
 
-Choose **Sample catalogs**, select a dataset, and click **Load sample data**. Both
-datasets have hand-labeled attributes and run without an API key.
+The app opens on **Market overview**. Both sample views use hand-labeled product
+attributes and run without an API key.
 
-- **Amazon & Zalando · 100 listings** compares 50 public listings from each German storefront
+- **Market overview** compares 50 public listings from each German storefront
   across women's perfumes and jeans. Prices were observed on 31 December 2026 and may change.
   A size variant counts as one listing. Source URLs and observation notes are included in
   [the Zalando CSV](zalando_women.csv) and [the Amazon CSV](amazon_women.csv).
 - The public dataset uses Zalando as the retailer side and Amazon as the comparison side.
   It uses listed prices, excluding delivery, and leaves margin blank because product costs
-  are unavailable. Amazon search-card rows can lack waist, inseam, or pack size. The app
+  are unavailable. Filter price gaps by category and match type or inspect the featured
+  Lancôme comparison. Amazon search-card rows can lack waist, inseam, or pack size. The app
   only prices matches that have the required attributes. Source URLs can point to a product
   page, an offer selector, or the search results where the price was observed.
 - **Margin walkthrough** uses synthetic prices and costs to show the effect of price matching.
@@ -39,7 +40,7 @@ To deploy with Streamlit Community Cloud, choose this repository and set the ent
 
 ## Analyze your own catalog
 
-1. Select **Upload CSVs** and enter your OpenAI API key in the sidebar.
+1. Select **Upload catalogs** and enter your OpenAI API key in the sidebar.
 2. Upload two UTF-8 CSVs with the columns `sku,title,price,currency`. Add `cost` to your
    own catalog to calculate margin. Price and cost refer to the full sellable pack.
 3. Use the same currency and tax basis across both catalogs. Supply up to 200 rows per file.

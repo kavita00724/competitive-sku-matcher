@@ -7,10 +7,16 @@ import pandas as pd
 import streamlit as st
 from openai import OpenAI
 
+from dashboard import header, public_overview
 from demo import example_attributes
 from extraction import RATES, ExtractionError, Usage, extract
 from matcher import CatalogError, Status, analyze, export_csv, read_catalog
-from retail_demo import AMAZON_CATALOG, ZALANDO_CATALOG, retail_attributes
+from retail_demo import (
+    AMAZON_CATALOG,
+    ZALANDO_CATALOG,
+    retail_attributes,
+    retail_records,
+)
 
 ROOT = Path(__file__).resolve().parent
 OWN_SAMPLE = ROOT / "own_catalog.csv"
@@ -27,32 +33,48 @@ def show_usage(usage: Usage, model: str) -> None:
     )
 
 
-def results_view(rows: list[dict]) -> None:
-    comparable = [row for row in rows if row["Status"] in PACK_VERDICTS]
-    at_risk = [
-        row
-        for row in comparable
-        if row["Margin risk"] in {"Below cost", "Below target"}
-    ]
-    reviews = [row for row in rows if row["Status"] == Status.REVIEW.value]
-    totals = st.columns(3)
-    totals[0].metric("Priced comparisons", len(comparable), border=True)
-    totals[1].metric("Margin risks", len(at_risk), border=True)
-    totals[2].metric("Review candidates", len(reviews), border=True)
+def results_view(rows: list[dict], *, public: bool = False) -> None:
+    if not public:
+        comparable = [row for row in rows if row["Status"] in PACK_VERDICTS]
+        at_risk = [
+            row
+            for row in comparable
+            if row["Margin risk"] in {"Below cost", "Below target"}
+        ]
+        reviews = [row for row in rows if row["Status"] == Status.REVIEW.value]
+        totals = st.columns(3)
+        totals[0].metric("Priced comparisons", len(comparable), border=True)
+        totals[1].metric("Margin risks", len(at_risk), border=True)
+        totals[2].metric("Review candidates", len(reviews), border=True)
 
     st.subheader("Match results")
     st.caption(
         "A negative price gap means the competitor is cheaper on the same quantity basis."
     )
-    choices = [
-        status.value
-        for status in Status
-        if any(row["Status"] == status.value for row in rows)
+    choices = [status.value for status in Status]
+    search_col, status_col = st.columns([1, 1.5])
+    query = (
+        search_col.text_input("Search listings", placeholder="Product name or SKU")
+        .strip()
+        .casefold()
+    )
+    selected = status_col.multiselect("Match status", choices, default=choices)
+    filtered = [
+        row
+        for row in rows
+        if row["Status"] in selected
+        and any(
+            query in str(row.get(field, "")).casefold()
+            for field in (
+                "Own listing",
+                "Competitor listing",
+                "Own SKU",
+                "Competitor SKU",
+            )
+        )
     ]
-    selected = st.multiselect("Match status", choices, default=choices)
-    filtered = [row for row in rows if row["Status"] in selected]
     if not filtered:
-        st.info("Select a match status to see results.")
+        st.info("No listings match these filters.")
         return
     frame = pd.DataFrame(filtered)
     number_columns = [
@@ -69,24 +91,45 @@ def results_view(rows: list[dict]) -> None:
         if column in frame:
             frame[column] = pd.to_numeric(frame[column], errors="raise")
     order = [
-        "Own SKU",
-        "Competitor SKU",
+        "Own listing",
         "Status",
         "Competitor gap %",
-        "Margin at parity %",
-        "Margin risk",
         "Own price",
         "Competitor price",
-        "Currency",
+        "Competitor listing",
         "Basis",
         "Own per basis",
         "Competitor per basis",
         "Own price at parity",
-        "Current margin %",
         "Reason",
-        "Own listing",
-        "Competitor listing",
+        "Own SKU",
+        "Competitor SKU",
+        "Currency",
     ]
+    if not public:
+        order[3:3] = ["Margin at parity %", "Margin risk", "Current margin %"]
+    labels = {
+        "Own listing": st.column_config.TextColumn(
+            "Zalando listing" if public else "Your listing", width="large"
+        ),
+        "Competitor listing": st.column_config.TextColumn(
+            "Amazon listing" if public else "Competitor listing", width="large"
+        ),
+    }
+    if public:
+        labels.update(
+            {
+                "Competitor gap %": st.column_config.NumberColumn(
+                    "Amazon gap", format="%.2f%%"
+                ),
+                "Own price": st.column_config.NumberColumn(
+                    "Zalando price", format="€%.2f"
+                ),
+                "Competitor price": st.column_config.NumberColumn(
+                    "Amazon price", format="€%.2f"
+                ),
+            }
+        )
     st.dataframe(
         frame,
         hide_index=True,
@@ -94,11 +137,12 @@ def results_view(rows: list[dict]) -> None:
         column_config={
             column: st.column_config.NumberColumn(
                 column,
-                format="%.4f" if "%" not in column else "%.2f",
+                format="%.4f" if "per basis" in column else "%.2f",
             )
             for column in number_columns
             if column in frame
-        },
+        }
+        | labels,
         width="stretch",
     )
     st.download_button(
@@ -110,69 +154,68 @@ def results_view(rows: list[dict]) -> None:
     )
 
 
+def show_public_sample() -> None:
+    records = retail_records()
+    own = read_catalog(ZALANDO_CATALOG.read_bytes(), own=True)
+    rivals = read_catalog(AMAZON_CATALOG.read_bytes(), own=False)
+    rows = analyze(own, rivals, retail_attributes(records), Decimal(25))
+    filtered = public_overview(rows, len(own), len(rivals), records)
+    results_view(filtered, public=True)
+    with st.expander("Source catalogs"):
+        st.caption(
+            "The CSVs include retailer URLs and notes on how each price was observed."
+        )
+        left, right = st.columns(2)
+        left.download_button(
+            "Download Zalando listings",
+            ZALANDO_CATALOG.read_bytes(),
+            ZALANDO_CATALOG.name,
+            "text/csv",
+            on_click="ignore",
+        )
+        right.download_button(
+            "Download Amazon listings",
+            AMAZON_CATALOG.read_bytes(),
+            AMAZON_CATALOG.name,
+            "text/csv",
+            on_click="ignore",
+        )
+
+
 def main() -> None:
     st.set_page_config(page_title="Competitive SKU Matcher", layout="wide")
-    st.title("Competitive SKU Matcher")
-    st.write(
-        "Compare pack prices and see what matching a competitor would do to gross margin."
+    modes = ("Market overview", "Margin walkthrough", "Upload catalogs")
+    mode = st.session_state.get("view") or modes[0]
+    header(public=mode == modes[0])
+    mode = (
+        st.segmented_control(
+            "View", modes, default=modes[0], key="view", label_visibility="collapsed"
+        )
+        or modes[0]
     )
 
-    with st.sidebar:
-        mode = st.radio("Data source", ("Sample catalogs", "Upload CSVs"))
-        target = Decimal(st.slider("Target gross margin (%)", 0, 100, 25))
-        if mode == "Upload CSVs":
-            model = st.selectbox("OpenAI model", list(RATES))
-            api_key = st.text_input("OpenAI API key", type="password")
-            st.caption(
-                "Only product titles are sent to OpenAI. Your prices and costs stay in the app."
-            )
-            st.link_button(
-                "OpenAI pricing", "https://developers.openai.com/api/docs/pricing"
-            )
-
-    if mode == "Sample catalogs":
-        dataset = st.selectbox(
-            "Sample dataset", ("Amazon & Zalando · 100 listings", "Margin walkthrough")
-        )
-        public = dataset.startswith("Amazon")
-        if public:
-            st.write(
-                "Compare 50 Zalando and 50 Amazon Germany listings across women’s perfume and jeans."
-            )
-            st.caption(
-                "Prices observed on 31 December 2026. Costs are unavailable for these public listings."
-            )
-            with st.expander("Sample CSVs and sources"):
-                st.download_button(
-                    "Zalando listings",
-                    ZALANDO_CATALOG.read_bytes(),
-                    ZALANDO_CATALOG.name,
-                    "text/csv",
-                    on_click="ignore",
-                )
-                st.download_button(
-                    "Amazon listings",
-                    AMAZON_CATALOG.read_bytes(),
-                    AMAZON_CATALOG.name,
-                    "text/csv",
-                    on_click="ignore",
-                )
-        else:
-            st.write(
-                "Explore five retailer SKUs with synthetic prices and hand-labeled product attributes."
-            )
-        if st.button("Load sample data", type="primary"):
-            st.session_state.sample = dataset
-        if st.session_state.get("sample") != dataset:
-            return
-        own_sample, rival_sample = (
-            (ZALANDO_CATALOG, AMAZON_CATALOG) if public else (OWN_SAMPLE, RIVAL_SAMPLE)
-        )
-        own = read_catalog(own_sample.read_bytes(), own=True)
-        rivals = read_catalog(rival_sample.read_bytes(), own=False)
-        labels = retail_attributes() if public else example_attributes()
-        results_view(analyze(own, rivals, labels, target))
+    if mode == modes[0]:
+        show_public_sample()
         return
+
+    if mode == "Margin walkthrough":
+        st.subheader("Gross margin at a competitor’s price")
+        st.caption("This walkthrough uses sample prices and synthetic costs.")
+        target = Decimal(st.slider("Target gross margin (%)", 0, 100, 25))
+        own = read_catalog(OWN_SAMPLE.read_bytes(), own=True)
+        rivals = read_catalog(RIVAL_SAMPLE.read_bytes(), own=False)
+        results_view(analyze(own, rivals, example_attributes(), target))
+        return
+
+    with st.sidebar:
+        model = st.selectbox("OpenAI model", list(RATES))
+        api_key = st.text_input("OpenAI API key", type="password")
+        st.caption(
+            "Only product titles are sent to OpenAI. Your prices and costs stay in the app."
+        )
+        st.link_button(
+            "OpenAI pricing", "https://developers.openai.com/api/docs/pricing"
+        )
 
     st.caption(
         "Required columns: sku, title, price, currency. Add cost to your catalog for margin analysis."
@@ -222,6 +265,9 @@ def main() -> None:
     if cached_run and cached_run[0] == run_key:
         _, attributes, usage = cached_run
         show_usage(usage, model)
+        target = Decimal(25)
+        if any(item.cost is not None for item in own):
+            target = Decimal(st.slider("Target gross margin (%)", 0, 100, 25))
         results_view(analyze(own, rivals, attributes, target))
 
 

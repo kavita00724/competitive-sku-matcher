@@ -10,24 +10,27 @@ ZALANDO_CATALOG = ROOT / "zalando_women.csv"
 AMAZON_CATALOG = ROOT / "amazon_women.csv"
 
 
-def retail_attributes() -> dict[str, Product]:
-    labels = {}
+def retail_records() -> dict[str, dict[str, str]]:
+    records = {}
     for path in (ZALANDO_CATALOG, AMAZON_CATALOG):
         with path.open(encoding="utf-8", newline="") as catalog:
             for row in csv.DictReader(catalog):
-                jeans = row["category"] == "Jeans"
-                labels[row["title"]] = Product(
-                    brand=row["brand"],
-                    family=row["family"],
-                    variant=row["variant"] or None,
-                    pack_count=1,
-                    size_per_pack=int(row["size_ml"]) if row["size_ml"] else None,
-                    unit="pair" if jeans else "ml",
-                    waist_inches=int(row["waist_inches"])
-                    if row["waist_inches"]
-                    else None,
-                    inseam_inches=int(row["inseam_inches"])
-                    if row["inseam_inches"]
-                    else None,
-                )
+                records[row["sku"]] = row
+    return records
+
+
+def retail_attributes(records: dict[str, dict[str, str]]) -> dict[str, Product]:
+    labels = {}
+    for row in records.values():
+        jeans = row["category"] == "Jeans"
+        labels[row["title"]] = Product(
+            brand=row["brand"],
+            family=row["family"],
+            variant=row["variant"] or None,
+            pack_count=1,
+            size_per_pack=int(row["size_ml"]) if row["size_ml"] else None,
+            unit="pair" if jeans else "ml",
+            waist_inches=int(row["waist_inches"]) if row["waist_inches"] else None,
+            inseam_inches=int(row["inseam_inches"]) if row["inseam_inches"] else None,
+        )
     return labels
