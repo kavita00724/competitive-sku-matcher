@@ -9,10 +9,10 @@ from unittest.mock import Mock
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from demo import example_attributes
-from extraction import ExtractionError, Usage, extract
-from matcher import CatalogError, Product, analyze, export_csv, read_catalog
-from retail_demo import (
+from sku_matcher.demo import example_attributes
+from sku_matcher.extraction import ExtractionError, Usage, extract
+from sku_matcher.matcher import CatalogError, Product, analyze, export_csv, read_catalog
+from sku_matcher.retail_demo import (
     AMAZON_CATALOG,
     OWN_SAMPLE,
     RIVAL_SAMPLE,
@@ -21,7 +21,7 @@ from retail_demo import (
     retail_records,
 )
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_sample_prices_and_match_outcomes():
