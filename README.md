@@ -8,10 +8,12 @@ and what matching them would do to gross margin.
 The app opens on **Market overview**. Both sample views use hand-labeled product
 attributes and run without an API key.
 
+Select **About & how to use** in the header for an in-app guide to all three views.
+
 - **Market overview** compares 50 public listings from each German storefront
   across women's perfumes and jeans. Prices were observed on 31 December 2026 and may change.
   A size variant counts as one listing. Source URLs and observation notes are included in
-  [the Zalando CSV](zalando_women.csv) and [the Amazon CSV](amazon_women.csv).
+  [the Zalando CSV](data/zalando_women.csv) and [the Amazon CSV](data/amazon_women.csv).
 - The public dataset uses Zalando as the retailer side and Amazon as the comparison side.
   It uses listed prices, excluding delivery, and leaves margin blank because product costs
   are unavailable. Filter price gaps by category and match type or inspect the featured
@@ -44,7 +46,7 @@ To deploy with Streamlit Community Cloud, choose this repository and set the ent
 2. Upload two UTF-8 CSVs with the columns `sku,title,price,currency`. Add `cost` to your
    own catalog to calculate margin. Price and cost refer to the full sellable pack.
 3. Use the same currency and tax basis across both catalogs. Supply up to 200 rows per file.
-   The sample CSVs in the repo show the format.
+   The sample CSVs in [data/](data/) show the format.
 4. Pick a model and run the analysis. Set your target gross margin, filter by match status,
    and download the filtered results.
 

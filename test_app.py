@@ -14,6 +14,8 @@ from extraction import ExtractionError, Usage, extract
 from matcher import CatalogError, Product, analyze, export_csv, read_catalog
 from retail_demo import (
     AMAZON_CATALOG,
+    OWN_SAMPLE,
+    RIVAL_SAMPLE,
     ZALANDO_CATALOG,
     retail_attributes,
     retail_records,
@@ -23,8 +25,8 @@ ROOT = Path(__file__).resolve().parent
 
 
 def test_sample_prices_and_match_outcomes():
-    own = read_catalog((ROOT / "own_catalog.csv").read_bytes(), own=True)
-    rivals = read_catalog((ROOT / "competitor_catalog.csv").read_bytes(), own=False)
+    own = read_catalog(OWN_SAMPLE.read_bytes(), own=True)
+    rivals = read_catalog(RIVAL_SAMPLE.read_bytes(), own=False)
     rows = {
         row["Own SKU"]: row
         for row in analyze(own, rivals, example_attributes(), Decimal(25))
@@ -181,3 +183,24 @@ def test_streamlit_public_demo_runs_without_key():
     app.get("button_group")[0].set_value("Upload catalogs").run()
     assert not app.exception
     assert len(app.get("file_uploader")) == 2
+
+
+def test_help_link_opens_a_shareable_guide_and_routes_back():
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=20).run()
+    assert any('href="?page=help"' in item.proto.body for item in app.get("html"))
+
+    app.query_params["page"] = "help"
+    app.run()
+    assert not app.exception
+    assert app.subheader[0].value == "About & how to use"
+    assert "What this tool does" in app.markdown[0].value
+    assert "### Inputs" in app.markdown[0].value
+    assert "### Outputs" in app.markdown[0].value
+    assert "How to use it" in app.markdown[0].value
+    assert any('href="?page=overview"' in item.proto.body for item in app.get("html"))
+    assert not app.dataframe
+
+    app.query_params["page"] = "overview"
+    app.run()
+    assert not app.exception
+    assert app.get("button_group")[0].value == "Market overview"
