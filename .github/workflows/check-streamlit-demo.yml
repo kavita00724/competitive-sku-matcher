@@ -16,6 +16,6 @@ jobs:
       - name: Request the public demo
         run: |
           curl --fail --silent --show-error --location \
-            --max-time 20 --retry 2 --retry-max-time 55 \
+            --cookie /dev/null --max-redirs 10 --max-time 20 --retry 2 --retry-max-time 55 \
             --output /dev/null --write-out 'HTTP %{http_code} %{url_effective}\n' \
             'https://competitive-sku-matcher.streamlit.app/'
