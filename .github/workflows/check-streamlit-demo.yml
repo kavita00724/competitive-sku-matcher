@@ -2,7 +2,7 @@ name: Check Streamlit demo
 
 on:
   schedule:
-    - cron: '7 2,8,18 * * *'
+    - cron: '38 2,8,18 * * *'
       timezone: 'Europe/Berlin'
   workflow_dispatch:
 
